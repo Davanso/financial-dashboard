@@ -1,5 +1,11 @@
 import { supabase } from '../lib/supabase';
 
+// Helper function to get current user ID
+async function getCurrentUserId(): Promise<string | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  return user?.id || null;
+}
+
 // Type definitions for your database tables
 export interface Transaction {
   id: string;
@@ -195,9 +201,14 @@ export async function getTransactions(limit?: number): Promise<Transaction[]> {
 // Add a new expense transaction
 export async function addExpense(expense: Omit<Transaction, 'id' | 'created_at' | 'type'>) {
   try {
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      throw new Error('User not authenticated');
+    }
+
     const { data, error } = await supabase
       .from('transactions')
-      .insert([{ ...expense, type: 'expense' }])
+      .insert([{ ...expense, type: 'expense', user_id: userId }])
       .select()
       .single();
 
@@ -212,9 +223,14 @@ export async function addExpense(expense: Omit<Transaction, 'id' | 'created_at' 
 // Add a new income transaction
 export async function addIncome(income: Omit<Transaction, 'id' | 'created_at' | 'type'>) {
   try {
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      throw new Error('User not authenticated');
+    }
+
     const { data, error } = await supabase
       .from('transactions')
-      .insert([{ ...income, type: 'income' }])
+      .insert([{ ...income, type: 'income', user_id: userId }])
       .select()
       .single();
 
@@ -288,9 +304,14 @@ export async function getBudgets(selectedMonth?: string): Promise<Budget[]> {
 // Update or create a budget
 export async function upsertBudget(budget: Omit<Budget, 'id'>) {
   try {
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      throw new Error('User not authenticated');
+    }
+
     const { data, error } = await supabase
       .from('budgets')
-      .upsert([budget])
+      .upsert([{ ...budget, user_id: userId }])
       .select()
       .single();
 
