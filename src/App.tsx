@@ -1,6 +1,7 @@
-import { useState, useMemo, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+﻿import { useState, useMemo, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
+import { Box, CircularProgress, Typography } from '@mui/material';
 import DashboardLayout from './components/Layout/DashboardLayout';
 import Overview from './pages/Overview';
 import Transactions from './pages/Transactions';
@@ -10,7 +11,57 @@ import ManageBudget from './pages/ManageBudget';
 import Installments from './pages/Installments';
 import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
+import Login from './pages/Login';
 import { ColorModeContext } from './contexts/ColorModeContext';
+import { AuthProvider } from './contexts/AuthProvider';
+import { useAuth } from './hooks/useAuth';
+
+function FullScreenLoader() {
+  return (
+    <Box
+      sx={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 2,
+        backgroundColor: 'background.default',
+      }}
+    >
+      <CircularProgress />
+      <Typography color="text.secondary">Carregando...</Typography>
+    </Box>
+  );
+}
+
+function AppRoutes() {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <FullScreenLoader />;
+  }
+
+  if (!user) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return (
+    <DashboardLayout>
+      <Routes>
+        <Route path="/" element={<Overview />} />
+        <Route path="/transactions" element={<Transactions />} />
+        <Route path="/add-expense" element={<AddExpense />} />
+        <Route path="/add-income" element={<AddIncome />} />
+        <Route path="/manage-budget" element={<ManageBudget />} />
+        <Route path="/installments" element={<Installments />} />
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/settings" element={<Settings />} />
+      </Routes>
+    </DashboardLayout>
+  );
+}
 
 function App() {
   // Initialize mode from localStorage or default to 'light'
@@ -68,18 +119,12 @@ function App() {
     <ColorModeContext.Provider value={colorMode}>
       <ThemeProvider theme={theme}>
         <Router>
-          <DashboardLayout>
+          <AuthProvider>
             <Routes>
-              <Route path="/" element={<Overview />} />
-              <Route path="/transactions" element={<Transactions />} />
-              <Route path="/add-expense" element={<AddExpense />} />
-              <Route path="/add-income" element={<AddIncome />} />
-              <Route path="/manage-budget" element={<ManageBudget />} />
-              <Route path="/installments" element={<Installments />} />
-              <Route path="/analytics" element={<Analytics />} />
-              <Route path="/settings" element={<Settings />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/*" element={<AppRoutes />} />
             </Routes>
-          </DashboardLayout>
+          </AuthProvider>
         </Router>
       </ThemeProvider>
     </ColorModeContext.Provider>

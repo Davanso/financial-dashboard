@@ -1,4 +1,4 @@
-import { useState, useContext } from 'react';
+﻿import { useState, useContext } from 'react';
 import {
   Box,
   Drawer,
@@ -29,10 +29,12 @@ import {
   Brightness4 as Brightness4Icon,
   Brightness7 as Brightness7Icon,
   CreditCard as CreditCardIcon,
+  Logout as LogoutIcon,
 } from '@mui/icons-material';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { ColorModeContext } from '../../contexts/ColorModeContext';
 import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange';
+import { useAuth } from '../../hooks/useAuth';
 
 const drawerWidth = 260;
 
@@ -43,14 +45,14 @@ interface MenuItem {
 }
 
 const menuItems: MenuItem[] = [
-  { text: 'Visão Geral', icon: <DashboardIcon />, path: '/' },
-  { text: 'Transações', icon: <AccountBalanceIcon />, path: '/transactions' },
+  { text: 'VisÃ£o Geral', icon: <DashboardIcon />, path: '/' },
+  { text: 'TransaÃ§Ãµes', icon: <AccountBalanceIcon />, path: '/transactions' },
   { text: 'Adicionar Despesa', icon: <AddIcon />, path: '/add-expense' },
   { text: 'Adicionar Receita', icon: <TrendingUpIcon />, path: '/add-income' },
-  { text: 'Gerenciar Orçamento', icon: <AccountBalanceWalletIcon />, path: '/manage-budget' },
+  { text: 'Gerenciar OrÃ§amento', icon: <AccountBalanceWalletIcon />, path: '/manage-budget' },
   { text: 'Parcelamentos', icon: <CreditCardIcon />, path: '/installments' },
-  { text: 'Análises (em dev)', icon: <AnalyticsIcon />, path: '/analytics' },
-  { text: 'Configurações', icon: <SettingsIcon />, path: '/settings' },
+  { text: 'AnÃ¡lises (em dev)', icon: <AnalyticsIcon />, path: '/analytics' },
+  { text: 'ConfiguraÃ§Ãµes', icon: <SettingsIcon />, path: '/settings' },
 ];
 
 interface DashboardLayoutProps {
@@ -63,6 +65,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   const location = useLocation();
   const theme = useTheme();
   const colorMode = useContext(ColorModeContext);
+  const { user, signOut } = useAuth();
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen);
@@ -74,6 +77,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       setMobileOpen(false);
     }
   };
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch (err) {
+      console.error('Sign out failed', err);
+    }
+  };
+
+  const displayName =
+    (user?.user_metadata?.full_name as string | undefined) || user?.email || 'UsuÃ¡rio';
+  const avatarLabel = (user?.email || displayName || 'U').charAt(0).toUpperCase();
 
   const drawer = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -178,8 +193,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 {theme.palette.mode === 'dark' ? <Brightness7Icon /> : <Brightness4Icon />}
               </IconButton>
             </Tooltip>
-            
-            <Tooltip title="Perfil">
+
+            <Tooltip title={displayName}>
               <IconButton
                 sx={{ 
                   p: 0,
@@ -198,8 +213,23 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     fontWeight: 600,
                   }}
                 >
-                  DEV
+                  {avatarLabel}
                 </Avatar>
+              </IconButton>
+            </Tooltip>
+
+            <Tooltip title="Sair">
+              <IconButton
+                onClick={handleSignOut}
+                color="default"
+                sx={{
+                  color: 'text.primary',
+                  '&:hover': {
+                    backgroundColor: 'action.hover',
+                  },
+                }}
+              >
+                <LogoutIcon />
               </IconButton>
             </Tooltip>
           </Box>
