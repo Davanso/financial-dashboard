@@ -87,8 +87,9 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   };
 
   const displayName =
-    (user?.user_metadata?.full_name as string | undefined) || user?.email || 'UsuÃ¡rio';
+    (user?.user_metadata?.full_name as string | undefined) || user?.email || 'Usuário';
   const avatarLabel = (user?.email || displayName || 'U').charAt(0).toUpperCase();
+  const avatarUrl = user?.user_metadata?.avatar_url as string | undefined;
 
   const drawer = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -205,6 +206,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                 }}
               >
                 <Avatar
+                  src={avatarUrl}
+                  alt={displayName}
                   sx={{
                     bgcolor: theme.palette.primary.main,
                     width: 36,
@@ -213,7 +216,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                     fontWeight: 600,
                   }}
                 >
-                  {avatarLabel}
+                  {!avatarUrl && avatarLabel}
                 </Avatar>
               </IconButton>
             </Tooltip>
