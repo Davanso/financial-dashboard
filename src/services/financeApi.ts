@@ -9,7 +9,7 @@ async function getCurrentUserId(): Promise<string | null> {
 // Type definitions for your database tables
 export interface Transaction {
   id: string;
-  type: 'income' | 'expense';
+  type: 'income' | 'expense' | 'investment';
   amount: number;
   category: string;
   description: string;
@@ -31,10 +31,12 @@ export interface FinancialStats {
   totalBalance: number;
   totalIncome: number;
   totalExpenses: number;
+  totalInvestments: number;
   creditCards: number;
   balanceChange: number;
   incomeChange: number;
   expensesChange: number;
+  investmentsChange: number;
   creditCardsChange: number;
 }
 
@@ -66,13 +68,6 @@ export async function getFinancialStats(selectedMonth?: string): Promise<Financi
       lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0).toISOString().split('T')[0];
     }
     
-    // Get all transactions for total balance
-    const { data: allTransactions, error: allError } = await supabase
-      .from('transactions')
-      .select('*');
-
-    if (allError) throw allError;
-
     // Get current month transactions
     const { data: currentMonthTxns, error: currentError } = await supabase
       .from('transactions')
@@ -91,12 +86,12 @@ export async function getFinancialStats(selectedMonth?: string): Promise<Financi
 
     if (lastError) throw lastError;
 
-    // Calculate totals
-    const totalIncome = allTransactions
+    // Calculate totals for current month only (not cumulative)
+    const totalIncome = currentMonthTxns
       ?.filter(t => t.type === 'income')
       .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
 
-    const totalExpenses = allTransactions
+    const totalExpenses = currentMonthTxns
       ?.filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
 
@@ -120,6 +115,15 @@ export async function getFinancialStats(selectedMonth?: string): Promise<Financi
       ?.filter(t => t.type === 'expense')
       .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
 
+    // Calculate investments totals
+    const currentMonthInvestments = currentMonthTxns
+      ?.filter(t => t.type === 'investment')
+      .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
+
+    const lastMonthInvestments = lastMonthTxns
+      ?.filter(t => t.type === 'investment')
+      .reduce((sum, t) => sum + Number(t.amount), 0) || 0;
+
     // Calculate percentage changes
     const incomeChange = lastMonthIncome > 0 
       ? ((currentMonthIncome - lastMonthIncome) / lastMonthIncome) * 100 
@@ -129,8 +133,12 @@ export async function getFinancialStats(selectedMonth?: string): Promise<Financi
       ? ((currentMonthExpenses - lastMonthExpenses) / lastMonthExpenses) * 100 
       : 0;
 
-    const lastMonthBalance = lastMonthIncome - lastMonthExpenses;
-    const currentMonthBalance = currentMonthIncome - currentMonthExpenses;
+    const investmentsChange = lastMonthInvestments > 0
+      ? ((currentMonthInvestments - lastMonthInvestments) / lastMonthInvestments) * 100
+      : 0;
+
+    const lastMonthBalance = lastMonthIncome - lastMonthExpenses - lastMonthInvestments;
+    const currentMonthBalance = currentMonthIncome - currentMonthExpenses - currentMonthInvestments;
     const balanceChange = lastMonthBalance > 0 
       ? ((currentMonthBalance - lastMonthBalance) / lastMonthBalance) * 100 
       : 0;
@@ -164,10 +172,12 @@ export async function getFinancialStats(selectedMonth?: string): Promise<Financi
       totalBalance,
       totalIncome,
       totalExpenses,
+      totalInvestments: currentMonthInvestments,
       creditCards,
       balanceChange: Number(balanceChange.toFixed(2)),
       incomeChange: Number(incomeChange.toFixed(2)),
       expensesChange: Number(expensesChange.toFixed(2)),
+      investmentsChange: Number(investmentsChange.toFixed(2)),
       creditCardsChange: Number(creditCardsChange.toFixed(2)),
     };
   } catch (error) {
@@ -238,6 +248,28 @@ export async function addIncome(income: Omit<Transaction, 'id' | 'created_at' | 
     return { data, error: null };
   } catch (error) {
     console.error('Error adding income:', error);
+    return { data: null, error };
+  }
+}
+
+// Add a new investment transaction
+export async function addInvestment(investment: Omit<Transaction, 'id' | 'created_at' | 'type'>) {
+  try {
+    const userId = await getCurrentUserId();
+    if (!userId) {
+      throw new Error('User not authenticated');
+    }
+
+    const { data, error } = await supabase
+      .from('transactions')
+      .insert([{ ...investment, type: 'investment', user_id: userId }])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error) {
+    console.error('Error adding investment:', error);
     return { data: null, error };
   }
 }

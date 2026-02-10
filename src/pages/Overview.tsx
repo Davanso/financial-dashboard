@@ -4,6 +4,7 @@ import {
   TrendingDown as TrendingDownIcon,
   AccountBalance as AccountBalanceIcon,
   CreditCard as CreditCardIcon,
+  ShowChart as ShowChartIcon,
 } from '@mui/icons-material';
 
 import Grid from '@mui/material/Grid';
@@ -164,6 +165,13 @@ export default function Overview() {
       color: '#d32f2f',
     },
     {
+      title: 'Investimentos',
+      value: formatCurrency(stats.totalInvestments),
+      change: stats.investmentsChange,
+      icon: <ShowChartIcon sx={{ color: 'white' }} />,
+      color: '#9c27b0',
+    },
+    {
       title: 'Cartões de Crédito',
       value: formatCurrency(stats.creditCards),
       change: stats.creditCardsChange,
@@ -206,12 +214,12 @@ export default function Overview() {
 
       <Grid container spacing={3}>
         {statsData.map((stat) => (
-          <Grid key={stat.title} size={{ xs: 12, sm: 6, md: 3 }}>
+          <Grid key={stat.title} size={{ xs: 12, sm: 6, lg: 2.4 }}>
             <StatCard {...stat} />
           </Grid>
         ))}
 
-        <Grid size={{ xs: 12, md: 8 }}>
+        <Grid size={{ xs: 12, lg: 7 }}>
           <Paper 
             elevation={0}
             sx={{ 
@@ -252,7 +260,11 @@ export default function Overview() {
                           variant="body2" 
                           sx={{ 
                             fontWeight: 600,
-                            color: transaction.type === 'income' ? 'success.main' : 'error.main'
+                            color: transaction.type === 'income' 
+                              ? 'success.main' 
+                              : transaction.type === 'investment' 
+                              ? 'info.main' 
+                              : 'error.main'
                           }}
                         >
                           {transaction.type === 'income' ? '+' : '-'}{formatCurrency(transaction.amount)}
@@ -270,7 +282,7 @@ export default function Overview() {
           </Paper>
         </Grid>
 
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid size={{ xs: 12, lg: 5 }}>
           <Paper 
             elevation={0}
             sx={{ 

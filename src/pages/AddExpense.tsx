@@ -11,7 +11,7 @@ import {
 } from '@mui/material';
 import { Save as SaveIcon, Cancel as CancelIcon } from '@mui/icons-material';
 import Grid from '@mui/material/Grid';
-import { addExpense } from '../services/financeApi';
+import { addExpense, addInvestment } from '../services/financeApi';
 
 const categories = [
   'Alimentação',
@@ -21,6 +21,7 @@ const categories = [
   'Cuidados Pessoais',
   'Educação',
   'Entretenimento',
+  'Investimentos',
   'Mercado',
   'Outros',
   'Saúde',
@@ -129,16 +130,23 @@ export default function AddExpense() {
       // Convert BR date to ISO format
       const isoDate = convertBRDateToISO(formData.date);
       
-      const { error: apiError } = await addExpense({
+      const transactionData = {
         amount: amountNumber,
         category: formData.category,
         description: formData.description || '',
         date: isoDate,
         payment_method: formData.paymentMethod || '',
-      });
+      };
+
+      // Check if it's an investment based on category
+      const isInvestment = formData.category === 'Investimentos';
+      
+      const { error: apiError } = isInvestment 
+        ? await addInvestment(transactionData)
+        : await addExpense(transactionData);
       
       if (apiError) {
-        throw new Error('Falha ao adicionar despesa');
+        throw new Error(isInvestment ? 'Falha ao adicionar investimento' : 'Falha ao adicionar despesa');
       }
       
       setShowSuccess(true);

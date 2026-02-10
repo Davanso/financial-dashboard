@@ -13,15 +13,50 @@ import {
   Alert,
   IconButton,
   Tooltip,
+  TextField,
+  MenuItem,
+  Grid,
 } from '@mui/material';
 import { Delete as DeleteIcon, CreditCard as CreditCardIcon } from '@mui/icons-material';
 import { useTransactions } from '../hooks/useFinanceData';
 import { deleteTransaction } from '../services/financeApi';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 
 export default function Transactions() {
   const { transactions, loading, error, refetch } = useTransactions();
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [filterType, setFilterType] = useState<string>('all');
+  const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [filterMonth, setFilterMonth] = useState<string>('all');
+
+  // Get unique categories from transactions
+  const categories = useMemo(() => {
+    const cats = new Set(transactions.map(t => t.category));
+    return Array.from(cats).sort();
+  }, [transactions]);
+
+  // Get last 12 months
+  const monthOptions = useMemo(() => {
+    const months = [];
+    const now = new Date();
+    for (let i = 0; i < 12; i++) {
+      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const value = date.toISOString().slice(0, 7);
+      const label = date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      months.push({ value, label: label.charAt(0).toUpperCase() + label.slice(1) });
+    }
+    return months;
+  }, []);
+
+  // Filter transactions
+  const filteredTransactions = useMemo(() => {
+    return transactions.filter(t => {
+      if (filterType !== 'all' && t.type !== filterType) return false;
+      if (filterCategory !== 'all' && t.category !== filterCategory) return false;
+      if (filterMonth !== 'all' && !t.date.startsWith(filterMonth)) return false;
+      return true;
+    });
+  }, [transactions, filterType, filterCategory, filterMonth]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Tem certeza que deseja excluir esta transação?')) return;
@@ -80,6 +115,69 @@ export default function Transactions() {
         </Typography>
       </Box>
 
+      {/* Filtros */}
+      <Paper 
+        elevation={0}
+        sx={{ 
+          p: 3, 
+          mb: 3,
+          border: '1px solid',
+          borderColor: 'divider',
+          borderRadius: 2,
+        }}
+      >
+        <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, mb: 2 }}>
+          Filtros
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Tipo"
+              value={filterType}
+              onChange={(e) => setFilterType(e.target.value)}
+            >
+              <MenuItem value="all">Todos</MenuItem>
+              <MenuItem value="income">Receitas</MenuItem>
+              <MenuItem value="expense">Despesas</MenuItem>
+              <MenuItem value="investment">Investimentos</MenuItem>
+            </TextField>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Categoria"
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+            >
+              <MenuItem value="all">Todas</MenuItem>
+              {categories.map(cat => (
+                <MenuItem key={cat} value={cat}>{cat}</MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Mês"
+              value={filterMonth}
+              onChange={(e) => setFilterMonth(e.target.value)}
+            >
+              <MenuItem value="all">Todos</MenuItem>
+              {monthOptions.map(month => (
+                <MenuItem key={month.value} value={month.value}>{month.label}</MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+        </Grid>
+      </Paper>
+
       <TableContainer 
         component={Paper} 
         elevation={0}
@@ -101,16 +199,18 @@ export default function Transactions() {
             </TableRow>
           </TableHead>
           <TableBody>
-            {transactions.length === 0 ? (
+            {filteredTransactions.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
                   <Typography color="text.secondary">
-                    Nenhuma transação encontrada. Adicione sua primeira transação!
+                    {transactions.length === 0 
+                      ? 'Nenhuma transação encontrada. Adicione sua primeira transação!'
+                      : 'Nenhuma transação corresponde aos filtros selecionados.'}
                   </Typography>
                 </TableCell>
               </TableRow>
             ) : (
-              transactions.map((transaction) => (
+              filteredTransactions.map((transaction) => (
                 <TableRow 
                   key={transaction.id} 
                   hover
@@ -147,8 +247,20 @@ export default function Transactions() {
                   </TableCell>
                   <TableCell>
                     <Chip
-                      label={transaction.type === 'income' ? 'Receita' : 'Despesa'}
-                      color={transaction.type === 'income' ? 'success' : 'error'}
+                      label={
+                        transaction.type === 'income' 
+                          ? 'Receita' 
+                          : transaction.type === 'investment' 
+                          ? 'Investimento' 
+                          : 'Despesa'
+                      }
+                      color={
+                        transaction.type === 'income' 
+                          ? 'success' 
+                          : transaction.type === 'investment' 
+                          ? 'info' 
+                          : 'error'
+                      }
                       size="small"
                       sx={{ fontWeight: 500 }}
                     />
